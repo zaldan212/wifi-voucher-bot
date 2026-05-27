@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WiFi Voucher & QRIS Payment System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+
+        :root {
+            --primary: #25D366;
+            --secondary: #128C7E;
+            --accent: #667eea;
+            --danger: #dc3545;
+            --warning: #ffc107;
+            --success: #28a745;
+            --dark: #1a1a1a;
+            --light: #f5f5f5;
+            --border: #e0e0e0;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 90vh;
+            max-height: 800px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -10%;
+            width: 300px;
+            height: 300px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .header-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .header p {
+            font-size: 12px;
+            opacity: 0.9;
+            letter-spacing: 1px;
+        }
+
+        .chat-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f9f9f9;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .message {
+            display: flex;
+            gap: 8px;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.bot {
+            justify-content: flex-start;
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message-bubble {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            word-wrap: break-word;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .message.bot .message-bubble {
+            background: #e0e0e0;
+            color: var(--dark);
+            border-bottom-left-radius: 4px;
+        }
+
+        .message.user .message-bubble {
+            background: var(--primary);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .message.bot .message-icon {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .message.user .message-icon {
+            background: var(--accent);
+            color: white;
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin: 10px 0;
+        }
+
+        .menu-item {
+            padding: 12px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-align: center;
+        }
+
+        .menu-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .menu-item:active {
+            transform: translateY(0);
+        }
+
+        .package-card {
+            background: white;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            margin: 8px 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .package-card:hover {
+            border-color: var(--primary);
+            background: #f0fff4;
+            transform: translateX(5px);
+        }
+
+        .package-card.selected {
+            background: linear-gradient(135deg, rgba(37, 211, 102, 0.1) 0%, rgba(18, 140, 126, 0.1) 100%);
+            border-color: var(--primary);
+        }
+
+        .package-info h3 {
+            font-size: 14px;
+            color: var(--dark);
+            margin-bottom: 4px;
+        }
+
+        .package-info p {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .package-price {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .qr-code-container {
+            text-align: center;
+            padding: 15px;
+            background: white;
+            border-radius: 12px;
+            margin: 10px 0;
+        }
+
+        .qr-code-container img {
+            width: 200px;
+            height: 200px;
+            margin: 10px 0;
+        }
+
+        .qr-text {
+            font-size: 12px;
+            color: #666;
+            margin-top: 10px;
+        }
+
+        .voucher-detail {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 12px;
+            margin: 10px 0;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .voucher-detail strong {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .voucher-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .voucher-item:last-child {
+            border-bottom: none;
+        }
+
+        .input-area {
+            padding: 15px;
+            background: white;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-field {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid var(--border);
+            border-radius: 25px;
+            font-size: 14px;
+            font-family: 'Poppins', sans-serif;
+            transition: border-color 0.3s ease;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .send-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .send-btn:active {
+            transform: scale(0.95);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+
+        .status-badge.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-badge.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-badge.pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .action-button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: all 0.3s ease;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .action-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .action-button:active {
+            transform: translateY(0);
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 8px 0;
+            font-size: 13px;
+            border-left: 4px solid #dc3545;
+        }
+
+        .info-message {
+            background: #d1ecf1;
+            color: #0c5460;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 8px 0;
+            font-size: 13px;
+            border-left: 4px solid #17a2b8;
+        }
+
+        .loader {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            background: currentColor;
+            border-radius: 50%;
+            animation: pulse 1s infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--secondary);
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                max-height: 100vh;
+                border-radius: 0;
+            }
+
+            .header h1 {
+                font-size: 20px;
+            }
+
+            .message-bubble {
+                max-width: 90%;
+            }
+
+            .menu-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-content">
+                <h1>📱 WiFi Voucher System</h1>
+                <p>TRANSAKSI VOUCHER WIFI + PEMBAYARAN QRIS</p>
+            </div>
+        </div>
+
+        <div class="chat-area" id="chatArea"></div>
+
+        <div class="input-area">
+            <input type="text" class="input-field" id="userInput" placeholder="Ketik pesan...">
+            <button class="send-btn" id="sendBtn">📤</button>
+        </div>
+    </div>
+
+    <script>
+        const chatArea = document.getElementById('chatArea');
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+
+        let currentState = 'MENU_UTAMA';
+        let selectedPackage = null;
+        let voucherData = {
+            username: 'WIFI24821',
+            password: '7HJS92',
+            duration: '24 Jam',
+            price: 0
+        };
+
+        const packages = {
+            '1jam': { name: '1 Jam', price: 2000, duration: '1 Jam' },
+            '3jam': { name: '3 Jam', price: 5000, duration: '3 Jam' },
+            '12jam': { name: '12 Jam', price: 10000, duration: '12 Jam' },
+            '24jam': { name: '24 Jam', price: 15000, duration: '24 Jam' },
+            'minggu': { name: '1 Minggu', price: 50000, duration: '1 Minggu' }
+        };
+
+        function addMessage(text, isBot = true, type = 'text', data = null) {
+            const message = document.createElement('div');
+            message.className = `message ${isBot ? 'bot' : 'user'}`;
+
+            const icon = document.createElement('div');
+            icon.className = 'message-icon';
+            icon.textContent = isBot ? '🤖' : '👤';
+
+            const bubble = document.createElement('div');
+            bubble.className = 'message-bubble';
+
+            if (type === 'text') {
+                bubble.textContent = text;
+            } else if (type === 'menu') {
+                bubble.innerHTML = text;
+            } else if (type === 'packages') {
+                bubble.innerHTML = text;
+            } else if (type === 'qr') {
+                bubble.innerHTML = text;
+            } else if (type === 'html') {
+                bubble.innerHTML = text;
+            }
+
+            message.appendChild(icon);
+            message.appendChild(bubble);
+            chatArea.appendChild(message);
+            chatArea.scrollTop = chatArea.scrollHeight;
+
+            // Attach event listeners for interactive elements
+            if (type === 'menu' || type === 'packages' || type === 'qr') {
+                attachEventListeners(bubble);
+            }
+        }
+
+        function attachEventListeners(element) {
+            const buttons = element.querySelectorAll('button');
+            buttons.forEach(btn => {
+                btn.addEventListener('click', handleButtonClick);
+            });
+
+            const packageCards = element.querySelectorAll('.package-card');
+            packageCards.forEach(card => {
+                card.addEventListener('click', handlePackageSelect);
+            });
+        }
+
+        function handleButtonClick(e) {
+            const action = e.target.dataset.action;
+            handleUserInput(action);
+        }
+
+        function handlePackageSelect(e) {
+            const packageKey = e.currentTarget.dataset.package;
+            handleUserInput(`select_${packageKey}`);
+        }
+
+        function showMenuUtama() {
+            addMessage('Selamat datang! Apa yang ingin Anda lakukan?', true, 'menu', 
+                `<div class="menu-grid">
+                    <button class="menu-item" data-action="menu_1">📡 Paket Internet</button>
+                    <button class="menu-item" data-action="menu_2">✅ Cek Status Voucher</button>
+                    <button class="menu-item" data-action="menu_3">💰 Riwayat Transaksi</button>
+                    <button class="menu-item" data-action="menu_4">ℹ️ Bantuan/Info</button>
+                    <button class="menu-item" data-action="menu_5">💬 Chat Admin</button>
+                </div>`
+            );
+        }
+
+        function showPacketSelection() {
+            let packagesHTML = '<div style="margin: 10px 0;">';
+            for (const [key, pkg] of Object.entries(packages)) {
+                packagesHTML += `
+                    <div class="package-card" data-package="${key}">
+                        <div class="package-info">
+                            <h3>${pkg.name}</h3>
+                            <p>${pkg.duration}</p>
+                        </div>
+                        <div class="package-price">Rp${pkg.price.toLocaleString('id-ID')}</div>
+                    </div>
+                `;
+            }
+            packagesHTML += '</div>';
+            addMessage('Pilih paket WiFi yang Anda inginkan:', true, 'packages', packagesHTML);
+        }
+
+        function showPaymentQRIS(packageKey) {
+            const pkg = packages[packageKey];
+            selectedPackage = pkg;
+            voucherData.price = pkg.price;
+
+            // Generate dummy QR code (in real app, this would be generated server-side)
+            const qrHTML = `
+                <div class="qr-code-container">
+                    <h3 style="color: var(--dark); margin-bottom: 10px;">Scan untuk Membayar</h3>
+                    <div style="background: white; width: 200px; height: 200px; margin: 10px auto; display: flex; align-items: center; justify-content: center; border: 2px solid var(--border); border-radius: 8px;">
+                        <svg width="180" height="180" viewBox="0 0 50 50">
+                            <rect width="50" height="50" fill="white"/>
+                            <rect x="1" y="1" width="12" height="12" fill="black"/>
+                            <rect x="37" y="1" width="12" height="12" fill="black"/>
+                            <rect x="1" y="37" width="12" height="12" fill="black"/>
+                            <circle cx="25" cy="25" r="8" fill="black"/>
+                            <rect x="8" y="8" width="3" height="3" fill="black"/>
+                            <rect x="39" y="8" width="3" height="3" fill="black"/>
+                            <rect x="8" y="39" width="3" height="3" fill="black"/>
+                        </svg>
+                    </div>
+                    <p class="qr-text"><strong>Paket:</strong> ${pkg.name}</p>
+                    <p class="qr-text"><strong>Total:</strong> Rp${pkg.price.toLocaleString('id-ID')}</p>
+                    <p class="qr-text" style="margin-top: 10px; font-size: 11px; color: #999;">QR Code Standar Pembayaran Nasional</p>
+                </div>
+                <div style="text-align: center;">
+                    <button class="action-button" data-action="confirm_payment">✅ Sudah Bayar</button>
+                    <button class="action-button" style="background: #6c757d;" data-action="cancel">❌ Batal</button>
+                </div>
+            `;
+
+            addMessage(qrHTML, true, 'qr');
+        }
+
+        function showVoucherDetail() {
+            const voucherHTML = `
+                <div class="voucher-detail">
+                    <strong>✅ PEMBAYARAN BERHASIL!</strong>
+                    <div class="voucher-item">
+                        <span>Username</span>
+                        <span><strong>${voucherData.username}</strong></span>
+                    </div>
+                    <div class="voucher-item">
+                        <span>Password</span>
+                        <span><strong>${voucherData.password}</strong></span>
+                    </div>
+                    <div class="voucher-item">
+                        <span>Durasi</span>
+                        <span><strong>${voucherData.duration}</strong></span>
+                    </div>
+                    <div class="voucher-item">
+                        <span>Harga</span>
+                        <span><strong>Rp${voucherData.price.toLocaleString('id-ID')}</strong></span>
+                    </div>
+                </div>
+                <div style="text-align: center; margin-top: 15px;">
+                    <button class="action-button" data-action="login_wifi">🔒 Cara Login WiFi</button>
+                    <button class="action-button" data-action="menu_utama">🏠 Kembali ke Menu</button>
+                </div>
+            `;
+
+            addMessage(voucherHTML, true, 'html');
+        }
+
+        function showWiFiLoginGuide() {
+            const guideHTML = `
+                <div class="info-message">
+                    <strong>📱 Cara Login WiFi:</strong>
+                    <ol style="margin-left: 15px; margin-top: 8px;">
+                        <li style="margin-bottom: 6px;">Sambungkan ke WiFi</li>
+                        <li style="margin-bottom: 6px;">Buka browser</li>
+                        <li style="margin-bottom: 6px;">Masukkan username dan password</li>
+                        <li>Nikmati internet gratis! 🎉</li>
+                    </ol>
+                </div>
+                <div style="background: #f0f0f0; padding: 10px; border-radius: 8px; margin-top: 10px; font-size: 12px; line-height: 1.6;">
+                    <strong>Koneksi Gagal?</strong><br>
+                    Hubungi admin atau coba lagi nanti.
+                </div>
+            `;
+
+            addMessage(guideHTML, true, 'html');
+        }
+
+        function showTransactionHistory() {
+            const historyHTML = `
+                <div class="info-message">
+                    <strong>📊 Riwayat Transaksi Anda:</strong>
+                    <div style="margin-top: 8px; font-size: 12px;">
+                        <div style="margin-bottom: 8px; padding: 8px; background: rgba(255,255,255,0.3); border-radius: 6px;">
+                            <strong>28 Mei 2024</strong> - Paket 24 Jam - Rp15.000 ✅
+                        </div>
+                        <div style="margin-bottom: 8px; padding: 8px; background: rgba(255,255,255,0.3); border-radius: 6px;">
+                            <strong>25 Mei 2024</strong> - Paket 1 Minggu - Rp50.000 ✅
+                        </div>
+                        <div style="padding: 8px; background: rgba(255,255,255,0.3); border-radius: 6px;">
+                            <strong>20 Mei 2024</strong> - Paket 12 Jam - Rp10.000 ✅
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            addMessage(historyHTML, true, 'html');
+        }
+
+        function handleUserInput(input) {
+            if (!input) return;
+
+            // Add user message
+            addMessage(input, false);
+
+            // Process input based on current state
+            if (input.startsWith('select_')) {
+                const packageKey = input.replace('select_', '');
+                currentState = 'PAYMENT';
+                addMessage(`Anda memilih: ${packages[packageKey].name}`);
+                setTimeout(() => showPaymentQRIS(packageKey), 500);
+            } else if (input === 'menu_1') {
+                currentState = 'PILIH_PAKET';
+                setTimeout(() => showPacketSelection(), 500);
+            } else if (input === 'menu_2') {
+                currentState = 'CEK_STATUS';
+                setTimeout(() => {
+                    addMessage('Status Voucher Anda: ✅ AKTIF (15 Jam 30 Menit Tersisa)');
+                }, 500);
+            } else if (input === 'menu_3') {
+                currentState = 'RIWAYAT';
+                setTimeout(() => showTransactionHistory(), 500);
+            } else if (input === 'menu_4') {
+                currentState = 'BANTUAN';
+                setTimeout(() => {
+                    addMessage('ℹ️ Info: Sistem kami tersedia 24/7 untuk kemudahan Anda. Pembayaran cepat, mudah, dan aman. Hubungi admin untuk bantuan lebih lanjut.', true, 'text');
+                }, 500);
+            } else if (input === 'menu_5') {
+                currentState = 'CHAT_ADMIN';
+                setTimeout(() => {
+                    addMessage('💬 Menghubungkan ke Admin... Tunggu sebentar');
+                }, 500);
+            } else if (input === 'confirm_payment') {
+                currentState = 'VOUCHER_DETAIL';
+                setTimeout(() => {
+                    addMessage('💾 Memproses pembayaran...');
+                    setTimeout(() => {
+                        showVoucherDetail();
+                    }, 1000);
+                }, 500);
+            } else if (input === 'login_wifi') {
+                currentState = 'WIFI_GUIDE';
+                setTimeout(() => showWiFiLoginGuide(), 500);
+            } else if (input === 'cancel' || input === 'menu_utama') {
+                currentState = 'MENU_UTAMA';
+                selectedPackage = null;
+                setTimeout(() => showMenuUtama(), 500);
+            }
+        }
+
+        // Event listeners
+        sendBtn.addEventListener('click', () => {
+            const input = userInput.value.trim();
+            if (input) {
+                handleUserInput(input);
+                userInput.value = '';
+            }
+        });
+
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendBtn.click();
+            }
+        });
+
+        // Initialize
+        window.addEventListener('load', () => {
+            addMessage('Halo! 👋 Selamat datang di WiFi Voucher System');
+            setTimeout(() => showMenuUtama(), 800);
+        });
+    </script>
+</body>
+</html>
